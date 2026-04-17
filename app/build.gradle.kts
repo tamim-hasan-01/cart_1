@@ -5,7 +5,7 @@ plugins {
 
 android {
     namespace = "com.example.cart_1"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.example.cart_1"

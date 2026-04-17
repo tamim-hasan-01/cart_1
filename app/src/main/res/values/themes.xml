@@ -1,8 +1,11 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Base application theme. -->
     <style name="Base.Theme.Cart_1" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- Customize your light theme here. -->
-        <!-- <item name="colorPrimary">@color/my_light_primary</item> -->
+        <item name="colorPrimary">@color/primary_blue</item>
+        <item name="android:windowBackground">@color/bg_light</item>
+        <item name="android:textColorPrimary">@color/text_main_light</item>
+        <item name="colorAccent">@color/accent_blue</item>
+        <item name="colorSurface">@color/surface_light</item>
     </style>
 
     <style name="Theme.Cart_1" parent="Base.Theme.Cart_1" />

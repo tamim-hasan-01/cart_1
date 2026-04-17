@@ -1,5 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="black">#FF000000</color>
+    <!-- Common Colors -->
+    <color name="primary_blue">#2A67FF</color>
+    <color name="accent_blue">#00D4FF</color>
+    <color name="border_blue">#D1DBE5</color>
+    <color name="error_red">#FF5252</color>
+    <color name="gray_text">#757575</color>
+
+    <!-- Light Mode -->
+    <color name="bg_light">#F0F4F8</color>
+    <color name="text_main_light">#1A2B48</color>
+    <color name="surface_light">#FFFFFF</color>
+
+    <!-- Dark Mode -->
+    <color name="bg_dark">#000000</color>
+    <color name="text_main_dark">#FFFFFF</color>
+    <color name="surface_dark">#121212</color>
+
     <color name="white">#FFFFFFFF</color>
+    <color name="black">#FF000000</color>
+    <color name="transparent">#00000000</color>
 </resources>

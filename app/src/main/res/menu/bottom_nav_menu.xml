@@ -2,10 +2,14 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
     <item
         android:id="@+id/navigation_inventory"
-        android:icon="@android:drawable/ic_menu_agenda"
+        android:icon="@drawable/ic_inventory"
         android:title="Inventory" />
     <item
         android:id="@+id/navigation_need_to_buy"
-        android:icon="@android:drawable/ic_menu_shopping_cart"
+        android:icon="@drawable/ic_shopping_cart"
         android:title="Need to Buy" />
+    <item
+        android:id="@+id/navigation_profile"
+        android:icon="@drawable/ic_person"
+        android:title="Profile" />
 </menu>
