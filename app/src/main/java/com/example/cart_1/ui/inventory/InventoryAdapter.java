@@ -1,14 +1,19 @@
 package com.example.cart_1.ui.inventory;
 
+import android.graphics.drawable.GradientDrawable;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.EditText;
+import android.widget.PopupMenu;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 import com.example.cart_1.R;
 import com.example.cart_1.model.InventoryItem;
+import com.google.android.material.card.MaterialCardView;
 import com.google.firebase.firestore.FirebaseFirestore;
 import java.util.List;
 
@@ -42,18 +47,78 @@ public class InventoryAdapter extends RecyclerView.Adapter<InventoryAdapter.View
         int color;
         switch (item.getStatus()) {
             case "Low":
-                color = android.R.color.holo_orange_light;
+                color = ContextCompat.getColor(holder.itemView.getContext(), android.R.color.holo_orange_light);
                 break;
             case "Out":
-                color = android.R.color.holo_red_light;
+                color = ContextCompat.getColor(holder.itemView.getContext(), android.R.color.holo_red_light);
                 break;
             default:
-                color = android.R.color.holo_green_dark;
+                color = ContextCompat.getColor(holder.itemView.getContext(), android.R.color.holo_green_dark);
                 break;
         }
-        holder.statusIndicator.setBackgroundResource(color);
+
+        // Set round indicator color
+        GradientDrawable background = (GradientDrawable) holder.statusIndicator.getBackground();
+        background.setColor(color);
+
+        // Set card stroke color
+        holder.cardView.setStrokeColor(color);
 
         holder.itemView.setOnClickListener(v -> showStatusDialog(item, holder.itemView));
+        holder.itemView.setOnLongClickListener(v -> {
+            showItemMenu(item, v);
+            return true;
+        });
+    }
+
+    private void showItemMenu(InventoryItem item, View view) {
+        PopupMenu popup = new PopupMenu(view.getContext(), view);
+        popup.getMenu().add("Edit");
+        popup.getMenu().add("Delete");
+
+        popup.setOnMenuItemClickListener(menuItem -> {
+            if (menuItem.getTitle().equals("Edit")) {
+                showEditDialog(item, view.getContext());
+                return true;
+            } else if (menuItem.getTitle().equals("Delete")) {
+                showDeleteConfirmation(item, view.getContext());
+                return true;
+            }
+            return false;
+        });
+        popup.show();
+    }
+
+    private void showEditDialog(InventoryItem item, android.content.Context context) {
+        EditText editText = new EditText(context);
+        editText.setText(item.getName());
+        new AlertDialog.Builder(context)
+                .setTitle("Edit Item Name")
+                .setView(editText)
+                .setPositiveButton("Save", (dialog, which) -> {
+                    String newName = editText.getText().toString().trim();
+                    if (!newName.isEmpty()) {
+                        db.collection("items").document(item.getId())
+                                .update("name", newName);
+                    }
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void showDeleteConfirmation(InventoryItem item, android.content.Context context) {
+        new AlertDialog.Builder(context)
+                .setTitle("Delete Item")
+                .setMessage("Are you sure you want to delete " + item.getName() + "?")
+                .setPositiveButton("Delete", (dialog, which) -> {
+                    db.collection("items").document(item.getId())
+                            .delete()
+                            .addOnSuccessListener(aVoid -> {
+                                // List will update automatically via Firestore listener in Fragment
+                            });
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
     }
 
     private void showStatusDialog(InventoryItem item, View view) {
@@ -77,12 +142,14 @@ public class InventoryAdapter extends RecyclerView.Adapter<InventoryAdapter.View
         TextView textViewName;
         TextView textViewStatus;
         View statusIndicator;
+        MaterialCardView cardView;
 
         public ViewHolder(@NonNull View itemView) {
             super(itemView);
             textViewName = itemView.findViewById(R.id.textViewItemName);
             textViewStatus = itemView.findViewById(R.id.textViewStatus);
             statusIndicator = itemView.findViewById(R.id.statusIndicator);
+            cardView = itemView.findViewById(R.id.cardView);
         }
     }
 }

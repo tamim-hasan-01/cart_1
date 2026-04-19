@@ -16,6 +16,7 @@ import com.example.cart_1.model.InventoryItem;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.QueryDocumentSnapshot;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 
@@ -84,8 +85,23 @@ public class InventoryFragment extends Fragment {
                     for (QueryDocumentSnapshot doc : value) {
                         items.add(doc.toObject(InventoryItem.class));
                     }
+                    
+                    // Sort items: Out > Low > Stocked
+                    Collections.sort(items, (item1, item2) -> {
+                        return getPriority(item1.getStatus()) - getPriority(item2.getStatus());
+                    });
+                    
                     adapter.setItems(items);
                 });
+    }
+
+    private int getPriority(String status) {
+        switch (status) {
+            case "Out": return 1;
+            case "Low": return 2;
+            case "Stocked": return 3;
+            default: return 4;
+        }
     }
 
     @Override
