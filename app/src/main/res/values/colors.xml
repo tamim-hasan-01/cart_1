@@ -16,6 +16,8 @@
     <color name="bg_dark">#000000</color>
     <color name="text_main_dark">#FFFFFF</color>
     <color name="surface_dark">#121212</color>
+    <color name="dark_gray_box">#2C2C2C</color>
+    <color name="nav_separator">#2C2C2C</color>
 
     <color name="white">#FFFFFFFF</color>
     <color name="black">#FF000000</color>

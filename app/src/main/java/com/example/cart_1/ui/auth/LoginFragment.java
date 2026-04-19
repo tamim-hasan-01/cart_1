@@ -1,7 +1,9 @@
 package com.example.cart_1.ui.auth;
 
 import android.os.Bundle;
+import android.text.Editable;
 import android.text.TextUtils;
+import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -38,6 +40,28 @@ public class LoginFragment extends Fragment {
             Navigation.findNavController(v).navigate(R.id.action_loginFragment_to_forgotPasswordFragment));
 
         binding.loginButton.setOnClickListener(v -> loginUser());
+
+        setupTextWatchers();
+    }
+
+    private void setupTextWatchers() {
+        TextWatcher textWatcher = new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+                binding.errorText.setVisibility(View.GONE);
+                binding.emailLayout.setError(null);
+                binding.passwordLayout.setError(null);
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {}
+        };
+
+        binding.emailEditText.addTextChangedListener(textWatcher);
+        binding.passwordEditText.addTextChangedListener(textWatcher);
     }
 
     private void loginUser() {
@@ -67,7 +91,9 @@ public class LoginFragment extends Fragment {
                         Toast.makeText(getContext(), "Login successful!", Toast.LENGTH_SHORT).show();
                         Navigation.findNavController(requireView()).navigate(R.id.action_loginFragment_to_navigation_inventory);
                     } else {
-                        Toast.makeText(getContext(), "Login failed: " + (task.getException() != null ? task.getException().getMessage() : "Unknown error"), Toast.LENGTH_LONG).show();
+                        String errorMessage = task.getException() != null ? task.getException().getMessage() : "Unknown error";
+                        binding.errorText.setText(errorMessage);
+                        binding.errorText.setVisibility(View.VISIBLE);
                     }
                 });
     }
