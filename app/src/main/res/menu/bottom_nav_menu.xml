@@ -5,9 +5,13 @@
         android:icon="@drawable/ic_inventory"
         android:title="Inventory" />
     <item
+        android:id="@+id/navigation_groups"
+        android:icon="@drawable/ic_groups"
+        android:title="Groups" />
+    <item
         android:id="@+id/navigation_need_to_buy"
         android:icon="@drawable/ic_shopping_cart"
-        android:title="Need to Buy" />
+        android:title="Cart" />
     <item
         android:id="@+id/navigation_profile"
         android:icon="@drawable/ic_person"

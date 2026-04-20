@@ -13,6 +13,7 @@ import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import com.example.cart_1.databinding.FragmentInventoryBinding;
 import com.example.cart_1.model.InventoryItem;
+import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.QueryDocumentSnapshot;
 import java.util.ArrayList;
@@ -65,34 +66,59 @@ public class InventoryFragment extends Fragment {
                 .show();
     }
 
-    private void addNewItemToFirestore(String name) {
-        String id = UUID.randomUUID().toString();
-        InventoryItem item = new InventoryItem(id, name, "Stocked", currentGroupId);
-        
-        db.collection("items").document(id)
-                .set(item)
-                .addOnSuccessListener(aVoid -> Toast.makeText(getContext(), "Item added", Toast.LENGTH_SHORT).show())
-                .addOnFailureListener(e -> Toast.makeText(getContext(), "Error: " + e.getMessage(), Toast.LENGTH_SHORT).show());
+    private String getCurrentUserId() {
+        return FirebaseAuth.getInstance().getCurrentUser() != null ? FirebaseAuth.getInstance().getCurrentUser().getUid() : null;
     }
 
     private void listenToInventoryUpdates() {
+        String userId = getCurrentUserId();
+        if (userId == null) return;
+
+        // Listen to personal items and group items
         db.collection("items")
-                .whereEqualTo("groupId", currentGroupId)
                 .addSnapshotListener((value, error) -> {
-                    if (error != null) return;
+                    if (error != null || value == null) return;
                     
-                    List<InventoryItem> items = new ArrayList<>();
-                    for (QueryDocumentSnapshot doc : value) {
-                        items.add(doc.toObject(InventoryItem.class));
-                    }
-                    
-                    // Sort items: Out > Low > Stocked
-                    Collections.sort(items, (item1, item2) -> {
-                        return getPriority(item1.getStatus()) - getPriority(item2.getStatus());
-                    });
-                    
-                    adapter.setItems(items);
+                    // First, we need to know which groups the user is in
+                    db.collection("groups")
+                            .whereArrayContains("memberIds", userId)
+                            .get()
+                            .addOnSuccessListener(groupSnapshots -> {
+                                java.util.Map<String, String> groupIdToName = new java.util.HashMap<>();
+                                groupIdToName.put(userId, "Personal");
+
+                                List<String> userGroupIds = new ArrayList<>();
+                                userGroupIds.add(userId); 
+                                for (com.google.firebase.firestore.DocumentSnapshot doc : groupSnapshots) {
+                                    userGroupIds.add(doc.getId());
+                                    groupIdToName.put(doc.getId(), doc.getString("name"));
+                                }
+
+                                adapter.setGroupNames(groupIdToName);
+
+                                List<InventoryItem> items = new ArrayList<>();
+                                for (QueryDocumentSnapshot doc : value) {
+                                    InventoryItem item = doc.toObject(InventoryItem.class);
+                                    if (userGroupIds.contains(item.getGroupId())) {
+                                        items.add(item);
+                                    }
+                                }
+                                
+                                Collections.sort(items, (item1, item2) -> getPriority(item1.getStatus()) - getPriority(item2.getStatus()));
+                                adapter.setItems(items);
+                            });
                 });
+    }
+
+    private void addNewItemToFirestore(String name) {
+        String id = UUID.randomUUID().toString();
+        String userId = getCurrentUserId();
+        // Items added in Inventory Fragment are personal (groupId = userId)
+        InventoryItem item = new InventoryItem(id, name, "Stocked", userId);
+        
+        db.collection("items").document(id)
+                .set(item)
+                .addOnSuccessListener(aVoid -> Toast.makeText(getContext(), "Personal item added", Toast.LENGTH_SHORT).show());
     }
 
     private int getPriority(String status) {

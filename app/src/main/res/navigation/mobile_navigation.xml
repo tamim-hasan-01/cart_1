@@ -52,4 +52,24 @@
         android:name="com.example.cart_1.ui.need_to_buy.NeedToBuyFragment"
         android:label="Need to Buy"
         tools:layout="@layout/fragment_need_to_buy" />
+
+    <fragment
+        android:id="@+id/navigation_groups"
+        android:name="com.example.cart_1.ui.groups.GroupsFragment"
+        android:label="Groups"
+        tools:layout="@layout/fragment_groups">
+        <action
+            android:id="@+id/action_navigation_groups_to_groupInfoFragment"
+            app:destination="@id/groupInfoFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/groupInfoFragment"
+        android:name="com.example.cart_1.ui.groups.GroupInfoFragment"
+        android:label="Group Info"
+        tools:layout="@layout/fragment_group_info">
+        <argument
+            android:name="groupId"
+            app:argType="string" />
+    </fragment>
 </navigation>

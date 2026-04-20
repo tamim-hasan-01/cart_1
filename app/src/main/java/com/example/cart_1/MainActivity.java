@@ -84,25 +84,38 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void showProfileMenu(View anchor) {
-        PopupMenu popupMenu = new PopupMenu(this, anchor);
-        popupMenu.getMenuInflater().inflate(R.menu.profile_popup_menu, popupMenu.getMenu());
+        View dialogView = getLayoutInflater().inflate(R.layout.dialog_profile, null);
+        com.example.cart_1.databinding.DialogProfileBinding profileBinding = com.example.cart_1.databinding.DialogProfileBinding.bind(dialogView);
 
-        popupMenu.setOnMenuItemClickListener(item -> {
-            int itemId = item.getItemId();
-            if (itemId == R.id.action_logout) {
-                logoutUser();
-                return true;
-            } else if (itemId == R.id.action_rename) {
-                showRenameDialog();
-                return true;
-            } else if (itemId == R.id.action_theme) {
-                toggleTheme();
-                return true;
-            }
-            return false;
+        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+        if (user != null) {
+            profileBinding.textProfileName.setText(user.getDisplayName() != null ? user.getDisplayName() : "No Name");
+            profileBinding.textProfileEmail.setText(user.getEmail());
+            
+            // If name is not in FirebaseUser but in Firestore, we could fetch it, 
+            // but DisplayName is usually set during signup/rename.
+        }
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setView(dialogView)
+                .create();
+
+        profileBinding.btnRename.setOnClickListener(v -> {
+            dialog.dismiss();
+            showRenameDialog();
         });
 
-        popupMenu.show();
+        profileBinding.btnToggleTheme.setOnClickListener(v -> {
+            toggleTheme();
+            // Theme toggle recreates activity, so dialog will be gone anyway
+        });
+
+        profileBinding.btnLogout.setOnClickListener(v -> {
+            dialog.dismiss();
+            logoutUser();
+        });
+
+        dialog.show();
     }
 
     private void toggleTheme() {

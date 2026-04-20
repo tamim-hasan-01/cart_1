@@ -9,25 +9,29 @@ import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import com.example.cart_1.databinding.FragmentNeedToBuyBinding;
+import com.example.cart_1.model.Group;
 import com.example.cart_1.model.InventoryItem;
-import com.example.cart_1.ui.inventory.InventoryAdapter;
+import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.QueryDocumentSnapshot;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class NeedToBuyFragment extends Fragment {
 
     private FragmentNeedToBuyBinding binding;
-    private InventoryAdapter adapter;
+    private CartGroupAdapter adapter;
     private FirebaseFirestore db;
-    private final String currentGroupId = "home_1";
+    private String currentUserId;
 
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
         binding = FragmentNeedToBuyBinding.inflate(inflater, container, false);
         db = FirebaseFirestore.getInstance();
+        currentUserId = FirebaseAuth.getInstance().getCurrentUser() != null ? FirebaseAuth.getInstance().getCurrentUser().getUid() : null;
         return binding.getRoot();
     }
 
@@ -35,7 +39,7 @@ public class NeedToBuyFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
-        adapter = new InventoryAdapter(new ArrayList<>());
+        adapter = new CartGroupAdapter(new HashMap<>());
         binding.recyclerViewNeedToBuy.setLayoutManager(new LinearLayoutManager(getContext()));
         binding.recyclerViewNeedToBuy.setAdapter(adapter);
 
@@ -43,19 +47,44 @@ public class NeedToBuyFragment extends Fragment {
     }
 
     private void listenToNeedToBuyUpdates() {
+        if (currentUserId == null) return;
+
+        // Listen for all items with status "Out"
         db.collection("items")
-                .whereEqualTo("groupId", currentGroupId)
                 .whereEqualTo("status", "Out")
-                .addSnapshotListener((value, error) -> {
-                    if (error != null) return;
-                    
-                    List<InventoryItem> items = new ArrayList<>();
-                    if (value != null) {
-                        for (QueryDocumentSnapshot doc : value) {
-                            items.add(doc.toObject(InventoryItem.class));
-                        }
+                .addSnapshotListener((itemsSnapshot, error) -> {
+                    if (error != null || itemsSnapshot == null) return;
+
+                    List<InventoryItem> allOutItems = new ArrayList<>();
+                    for (QueryDocumentSnapshot doc : itemsSnapshot) {
+                        allOutItems.add(doc.toObject(InventoryItem.class));
                     }
-                    adapter.setItems(items);
+
+                    // Fetch groups to filter items and get group names
+                    db.collection("groups")
+                            .whereArrayContains("memberIds", currentUserId)
+                            .get()
+                            .addOnSuccessListener(groupsSnapshot -> {
+                                Map<String, String> groupIdToName = new HashMap<>();
+                                groupIdToName.put(currentUserId, "Personal"); // Map personal items
+
+                                for (QueryDocumentSnapshot doc : groupsSnapshot) {
+                                    Group group = doc.toObject(Group.class);
+                                    groupIdToName.put(group.getId(), group.getName());
+                                }
+
+                                Map<String, List<InventoryItem>> groupedItems = new HashMap<>();
+                                for (InventoryItem item : allOutItems) {
+                                    if (groupIdToName.containsKey(item.getGroupId())) {
+                                        String groupName = groupIdToName.get(item.getGroupId());
+                                        if (!groupedItems.containsKey(groupName)) {
+                                            groupedItems.put(groupName, new ArrayList<>());
+                                        }
+                                        groupedItems.get(groupName).add(item);
+                                    }
+                                }
+                                adapter.setData(groupedItems);
+                            });
                 });
     }
 

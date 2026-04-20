@@ -33,6 +33,16 @@
             android:textStyle="bold" />
 
         <TextView
+            android:id="@+id/textViewGroupName"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:text="Group Name"
+            android:textSize="12sp"
+            android:textColor="#888888" />
+
+        <TextView
             android:id="@+id/textViewStatus"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"

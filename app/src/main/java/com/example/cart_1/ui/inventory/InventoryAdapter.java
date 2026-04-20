@@ -20,6 +20,7 @@ import java.util.List;
 public class InventoryAdapter extends RecyclerView.Adapter<InventoryAdapter.ViewHolder> {
 
     private List<InventoryItem> items;
+    private java.util.Map<String, String> groupNames = new java.util.HashMap<>();
     private final FirebaseFirestore db = FirebaseFirestore.getInstance();
 
     public InventoryAdapter(List<InventoryItem> items) {
@@ -28,6 +29,11 @@ public class InventoryAdapter extends RecyclerView.Adapter<InventoryAdapter.View
 
     public void setItems(List<InventoryItem> items) {
         this.items = items;
+        notifyDataSetChanged();
+    }
+
+    public void setGroupNames(java.util.Map<String, String> groupNames) {
+        this.groupNames = groupNames;
         notifyDataSetChanged();
     }
 
@@ -43,6 +49,14 @@ public class InventoryAdapter extends RecyclerView.Adapter<InventoryAdapter.View
         InventoryItem item = items.get(position);
         holder.textViewName.setText(item.getName());
         holder.textViewStatus.setText(item.getStatus());
+
+        String groupName = groupNames.get(item.getGroupId());
+        if (groupName != null) {
+            holder.textViewGroupName.setText(groupName);
+            holder.textViewGroupName.setVisibility(View.VISIBLE);
+        } else {
+            holder.textViewGroupName.setVisibility(View.GONE);
+        }
 
         int color;
         switch (item.getStatus()) {
@@ -140,6 +154,7 @@ public class InventoryAdapter extends RecyclerView.Adapter<InventoryAdapter.View
 
     public static class ViewHolder extends RecyclerView.ViewHolder {
         TextView textViewName;
+        TextView textViewGroupName;
         TextView textViewStatus;
         View statusIndicator;
         MaterialCardView cardView;
@@ -147,6 +162,7 @@ public class InventoryAdapter extends RecyclerView.Adapter<InventoryAdapter.View
         public ViewHolder(@NonNull View itemView) {
             super(itemView);
             textViewName = itemView.findViewById(R.id.textViewItemName);
+            textViewGroupName = itemView.findViewById(R.id.textViewGroupName);
             textViewStatus = itemView.findViewById(R.id.textViewStatus);
             statusIndicator = itemView.findViewById(R.id.statusIndicator);
             cardView = itemView.findViewById(R.id.cardView);

@@ -70,11 +70,22 @@ public class SignupFragment extends Fragment {
 
         mAuth.createUserWithEmailAndPassword(email, password)
                 .addOnCompleteListener(task -> {
-                    binding.signupButton.setEnabled(true);
                     if (task.isSuccessful()) {
-                        Toast.makeText(getContext(), "Registration successful!", Toast.LENGTH_SHORT).show();
-                        Navigation.findNavController(requireView()).navigate(R.id.action_signupFragment_to_navigation_inventory);
+                        String uid = mAuth.getCurrentUser().getUid();
+                        java.util.Map<String, Object> user = new java.util.HashMap<>();
+                        user.put("uid", uid);
+                        user.put("name", name);
+                        user.put("email", email);
+
+                        com.google.firebase.firestore.FirebaseFirestore.getInstance()
+                                .collection("users").document(uid).set(user)
+                                .addOnCompleteListener(dbTask -> {
+                                    binding.signupButton.setEnabled(true);
+                                    Toast.makeText(getContext(), "Registration successful!", Toast.LENGTH_SHORT).show();
+                                    Navigation.findNavController(requireView()).navigate(R.id.action_signupFragment_to_navigation_inventory);
+                                });
                     } else {
+                        binding.signupButton.setEnabled(true);
                         Toast.makeText(getContext(), "Registration failed: " + (task.getException() != null ? task.getException().getMessage() : "Unknown error"), Toast.LENGTH_LONG).show();
                     }
                 });
