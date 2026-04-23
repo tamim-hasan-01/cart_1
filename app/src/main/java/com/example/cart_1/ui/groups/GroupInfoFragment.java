@@ -21,6 +21,7 @@ import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 public class GroupInfoFragment extends Fragment {
@@ -89,21 +90,48 @@ public class GroupInfoFragment extends Fragment {
         binding.buttonLeaveGroup.setOnClickListener(v -> leaveGroup(group));
         binding.buttonDeleteGroup.setOnClickListener(v -> deleteGroup(group));
 
-        fetchMembers(group.getMemberIds());
+        fetchMembers(group.getMemberIds(), group.getAdminId());
     }
 
-    private void fetchMembers(List<String> memberIds) {
+    private void fetchMembers(List<String> memberIds, String adminId) {
         if (memberIds == null || memberIds.isEmpty()) return;
 
-        List<MemberAdapter.Member> members = new ArrayList<>();
+        List<MemberAdapter.Member> members = new java.util.concurrent.CopyOnWriteArrayList<>();
+        final int totalMembers = memberIds.size();
+        
         for (String uid : memberIds) {
-            db.collection("users").document(uid).get().addOnSuccessListener(documentSnapshot -> {
-                if (documentSnapshot.exists()) {
-                    String name = documentSnapshot.getString("name");
-                    members.add(new MemberAdapter.Member(uid, name != null ? name : "Unknown User"));
-                    if (members.size() == memberIds.size()) {
-                        adapter.setMembers(members);
+            db.collection("users").document(uid).get().addOnCompleteListener(task -> {
+                String memberName = "Unknown User";
+                
+                if (task.isSuccessful() && task.getResult() != null && task.getResult().exists()) {
+                    DocumentSnapshot doc = task.getResult();
+                    memberName = doc.getString("name");
+                    if (memberName == null || memberName.isEmpty()) {
+                        memberName = doc.getString("email");
                     }
+                } else if (uid.equals(currentUserId)) {
+                    // Self-repair: If current user document is missing, use Auth data
+                    com.google.firebase.auth.FirebaseUser user = mAuth.getCurrentUser();
+                    if (user != null) {
+                        memberName = user.getDisplayName() != null ? user.getDisplayName() : user.getEmail();
+                        // Sync to Firestore for others to see
+                        java.util.Map<String, Object> userData = new java.util.HashMap<>();
+                        userData.put("uid", uid);
+                        userData.put("name", memberName);
+                        userData.put("email", user.getEmail());
+                        db.collection("users").document(uid).set(userData);
+                    }
+                }
+
+                boolean isAdmin = uid.equals(adminId);
+                members.add(new MemberAdapter.Member(uid, memberName != null ? memberName : "Unknown User", isAdmin));
+                
+                if (members.size() == totalMembers) {
+                    // Create a sorted list to maintain consistent order if desired
+                    List<MemberAdapter.Member> sortedMembers = new ArrayList<>(members);
+                    // Sort admin to top
+                    Collections.sort(sortedMembers, (m1, m2) -> Boolean.compare(m2.isAdmin(), m1.isAdmin()));
+                    adapter.setMembers(sortedMembers);
                 }
             });
         }

@@ -1,7 +1,6 @@
 package com.example.cart_1;
 
 import android.content.Context;
-import android.content.DialogInterface;
 import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.os.Bundle;
@@ -14,6 +13,8 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AppCompatDelegate;
 import androidx.navigation.NavController;
+import androidx.navigation.NavGraph;
+import androidx.navigation.NavOptions;
 import androidx.navigation.fragment.NavHostFragment;
 import androidx.navigation.ui.NavigationUI;
 import com.example.cart_1.databinding.ActivityMainBinding;
@@ -48,22 +49,21 @@ public class MainActivity extends AppCompatActivity {
                 .findFragmentById(R.id.nav_host_fragment);
         if (navHostFragment != null) {
             navController = navHostFragment.getNavController();
-            NavigationUI.setupWithNavController(binding.navView, navController);
 
-            // Check if user is logged in
+            // Set dynamic start destination based on auth state
+            NavGraph navGraph = navController.getNavInflater().inflate(R.navigation.mobile_navigation);
             if (FirebaseAuth.getInstance().getCurrentUser() != null) {
-                navController.navigate(R.id.navigation_inventory);
+                navGraph.setStartDestination(R.id.navigation_inventory);
+            } else {
+                navGraph.setStartDestination(R.id.loginFragment);
             }
+            navController.setGraph(navGraph);
+
+            NavigationUI.setupWithNavController(binding.navView, navController);
 
             binding.navView.setOnItemSelectedListener(item -> {
                 if (item.getItemId() == R.id.navigation_profile) {
-                    View view = binding.navView.findViewById(R.id.navigation_profile);
-                    if (view != null) {
-                        showProfileMenu(view);
-                    } else {
-                        // Fallback if findViewByID fails
-                        showProfileMenu(binding.navView);
-                    }
+                    showProfileMenu();
                     return false;
                 }
                 return NavigationUI.onNavDestinationSelected(item, navController);
@@ -83,7 +83,7 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    private void showProfileMenu(View anchor) {
+    private void showProfileMenu() {
         View dialogView = getLayoutInflater().inflate(R.layout.dialog_profile, null);
         com.example.cart_1.databinding.DialogProfileBinding profileBinding = com.example.cart_1.databinding.DialogProfileBinding.bind(dialogView);
 
@@ -138,7 +138,9 @@ public class MainActivity extends AppCompatActivity {
 
     private void logoutUser() {
         FirebaseAuth.getInstance().signOut();
-        navController.navigate(R.id.loginFragment);
+        navController.navigate(R.id.loginFragment, null, new NavOptions.Builder()
+                .setPopUpTo(navController.getGraph().getStartDestinationId(), true)
+                .build());
         Toast.makeText(this, "Logged out successfully", Toast.LENGTH_SHORT).show();
     }
 
@@ -174,7 +176,24 @@ public class MainActivity extends AppCompatActivity {
             user.updateProfile(profileUpdates)
                     .addOnCompleteListener(task -> {
                         if (task.isSuccessful()) {
-                            Toast.makeText(MainActivity.this, "Profile updated", Toast.LENGTH_SHORT).show();
+                            // Also update Firestore so other users can see the change
+                            com.google.firebase.firestore.FirebaseFirestore.getInstance()
+                                    .collection("users").document(user.getUid())
+                                    .update("name", newName)
+                                    .addOnSuccessListener(aVoid -> {
+                                        Toast.makeText(MainActivity.this, "Profile updated", Toast.LENGTH_SHORT).show();
+                                    })
+                                    .addOnFailureListener(e -> {
+                                        // If document doesn't exist, create it
+                                        java.util.Map<String, Object> userData = new java.util.HashMap<>();
+                                        userData.put("uid", user.getUid());
+                                        userData.put("name", newName);
+                                        userData.put("email", user.getEmail());
+                                        com.google.firebase.firestore.FirebaseFirestore.getInstance()
+                                                .collection("users").document(user.getUid())
+                                                .set(userData);
+                                        Toast.makeText(MainActivity.this, "Profile updated", Toast.LENGTH_SHORT).show();
+                                    });
                         } else {
                             Toast.makeText(MainActivity.this, "Update failed", Toast.LENGTH_SHORT).show();
                         }
