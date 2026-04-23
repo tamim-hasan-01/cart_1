@@ -19,6 +19,8 @@ public class GroupAdapter extends RecyclerView.Adapter<GroupAdapter.GroupViewHol
     public interface OnGroupClickListener {
         void onAddItemClick(Group group);
         void onInfoClick(Group group);
+        void onLogsClick(Group group);
+        void onItemsClick(Group group);
     }
 
     public GroupAdapter(List<Group> groups, OnGroupClickListener listener) {
@@ -44,6 +46,8 @@ public class GroupAdapter extends RecyclerView.Adapter<GroupAdapter.GroupViewHol
         holder.textGroupName.setText(group.getName());
         holder.buttonAddItem.setOnClickListener(v -> listener.onAddItemClick(group));
         holder.buttonInfo.setOnClickListener(v -> listener.onInfoClick(group));
+        holder.buttonLogs.setOnClickListener(v -> listener.onLogsClick(group));
+        holder.buttonItems.setOnClickListener(v -> listener.onItemsClick(group));
     }
 
     @Override
@@ -53,14 +57,18 @@ public class GroupAdapter extends RecyclerView.Adapter<GroupAdapter.GroupViewHol
 
     static class GroupViewHolder extends RecyclerView.ViewHolder {
         TextView textGroupName;
-        ImageButton buttonInfo;
+        View buttonInfo;
         View buttonAddItem;
+        View buttonLogs;
+        View buttonItems;
 
         public GroupViewHolder(@NonNull View itemView) {
             super(itemView);
             textGroupName = itemView.findViewById(R.id.textGroupName);
             buttonInfo = itemView.findViewById(R.id.buttonGroupInfo);
             buttonAddItem = itemView.findViewById(R.id.buttonAddItemToGroup);
+            buttonLogs = itemView.findViewById(R.id.buttonGroupLogs);
+            buttonItems = itemView.findViewById(R.id.buttonGroupItems);
         }
     }
 }

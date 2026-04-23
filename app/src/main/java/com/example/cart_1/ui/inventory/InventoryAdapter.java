@@ -141,8 +141,24 @@ public class InventoryAdapter extends RecyclerView.Adapter<InventoryAdapter.View
                 .setTitle("Update Status")
                 .setItems(statuses, (dialog, which) -> {
                     String newStatus = statuses[which];
+                    com.google.firebase.auth.FirebaseUser user = com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser();
+                    if (user == null) return;
+
+                    String userId = user.getUid();
+                    String userName = user.getDisplayName() != null ? user.getDisplayName() : user.getEmail();
+
+                    java.util.Map<String, Object> updates = new java.util.HashMap<>();
+                    updates.put("status", newStatus);
+                    updates.put("lastUpdatedBy", userId);
+                    updates.put("lastUpdatedByName", userName);
+
+                    if ("Stocked".equals(newStatus)) {
+                        updates.put("lastBoughtBy", userId);
+                        updates.put("lastBoughtByName", userName);
+                    }
+
                     db.collection("items").document(item.getId())
-                            .update("status", newStatus);
+                            .update(updates);
                 })
                 .show();
     }

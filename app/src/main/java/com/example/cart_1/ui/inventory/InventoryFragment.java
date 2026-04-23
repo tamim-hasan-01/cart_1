@@ -116,6 +116,14 @@ public class InventoryFragment extends Fragment {
         // Items added in Inventory Fragment are personal (groupId = userId)
         InventoryItem item = new InventoryItem(id, name, "Stocked", userId);
         
+        com.google.firebase.auth.FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+        if (user != null) {
+            item.setLastUpdatedBy(user.getUid());
+            item.setLastUpdatedByName(user.getDisplayName() != null ? user.getDisplayName() : user.getEmail());
+            item.setLastBoughtBy(user.getUid());
+            item.setLastBoughtByName(item.getLastUpdatedByName());
+        }
+
         db.collection("items").document(id)
                 .set(item)
                 .addOnSuccessListener(aVoid -> Toast.makeText(getContext(), "Personal item added", Toast.LENGTH_SHORT).show());
