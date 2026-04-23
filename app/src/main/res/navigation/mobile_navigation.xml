@@ -61,6 +61,9 @@
         <action
             android:id="@+id/action_navigation_groups_to_groupInfoFragment"
             app:destination="@id/groupInfoFragment" />
+        <action
+            android:id="@+id/action_navigation_groups_to_groupHistoryFragment"
+            app:destination="@id/groupHistoryFragment" />
     </fragment>
 
     <fragment
@@ -70,6 +73,20 @@
         tools:layout="@layout/fragment_group_info">
         <argument
             android:name="groupId"
+            app:argType="string" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/groupHistoryFragment"
+        android:name="com.example.cart_1.ui.history.GroupHistoryFragment"
+        android:label="Group History"
+        tools:layout="@layout/fragment_group_history">
+        <argument
+            android:name="groupId"
+            app:argType="string" />
+        <argument
+            android:name="startTab"
+            android:defaultValue="items"
             app:argType="string" />
     </fragment>
 </navigation>

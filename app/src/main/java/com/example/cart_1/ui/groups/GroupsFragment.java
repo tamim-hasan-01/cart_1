@@ -175,6 +175,15 @@ public class GroupsFragment extends Fragment implements GroupAdapter.OnGroupClic
     private void addItemToGroup(String name, String groupId) {
         String id = UUID.randomUUID().toString();
         InventoryItem item = new InventoryItem(id, name, "Stocked", groupId);
+        
+        com.google.firebase.auth.FirebaseUser user = mAuth.getCurrentUser();
+        if (user != null) {
+            item.setLastUpdatedBy(user.getUid());
+            item.setLastUpdatedByName(user.getDisplayName() != null ? user.getDisplayName() : user.getEmail());
+            item.setLastBoughtBy(user.getUid());
+            item.setLastBoughtByName(item.getLastUpdatedByName());
+        }
+
         db.collection("items").document(id).set(item)
                 .addOnSuccessListener(aVoid -> Toast.makeText(getContext(), "Item added to group", Toast.LENGTH_SHORT).show());
     }
@@ -185,6 +194,24 @@ public class GroupsFragment extends Fragment implements GroupAdapter.OnGroupClic
         bundle.putString("groupId", group.getId());
         androidx.navigation.Navigation.findNavController(requireView())
                 .navigate(R.id.action_navigation_groups_to_groupInfoFragment, bundle);
+    }
+
+    @Override
+    public void onLogsClick(Group group) {
+        Bundle bundle = new Bundle();
+        bundle.putString("groupId", group.getId());
+        bundle.putString("startTab", "logs");
+        androidx.navigation.Navigation.findNavController(requireView())
+                .navigate(R.id.action_navigation_groups_to_groupHistoryFragment, bundle);
+    }
+
+    @Override
+    public void onItemsClick(Group group) {
+        Bundle bundle = new Bundle();
+        bundle.putString("groupId", group.getId());
+        bundle.putString("startTab", "items");
+        androidx.navigation.Navigation.findNavController(requireView())
+                .navigate(R.id.action_navigation_groups_to_groupHistoryFragment, bundle);
     }
 
     @Override

@@ -6,6 +6,9 @@ public class InventoryItem {
     private String status; // "Stocked", "Low", "Out"
     private String groupId;
     private String lastUpdatedBy;
+    private String lastUpdatedByName;
+    private String lastBoughtBy;
+    private String lastBoughtByName;
 
     public InventoryItem() {
         // Required for Firebase
@@ -32,4 +35,13 @@ public class InventoryItem {
 
     public String getLastUpdatedBy() { return lastUpdatedBy; }
     public void setLastUpdatedBy(String lastUpdatedBy) { this.lastUpdatedBy = lastUpdatedBy; }
+
+    public String getLastUpdatedByName() { return lastUpdatedByName; }
+    public void setLastUpdatedByName(String lastUpdatedByName) { this.lastUpdatedByName = lastUpdatedByName; }
+
+    public String getLastBoughtBy() { return lastBoughtBy; }
+    public void setLastBoughtBy(String lastBoughtBy) { this.lastBoughtBy = lastBoughtBy; }
+
+    public String getLastBoughtByName() { return lastBoughtByName; }
+    public void setLastBoughtByName(String lastBoughtByName) { this.lastBoughtByName = lastBoughtByName; }
 }
