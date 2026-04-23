@@ -16,10 +16,16 @@ public class MemberAdapter extends RecyclerView.Adapter<MemberAdapter.MemberView
     public static class Member {
         String uid;
         String name;
+        boolean isAdmin;
 
-        public Member(String uid, String name) {
+        public Member(String uid, String name, boolean isAdmin) {
             this.uid = uid;
             this.name = name;
+            this.isAdmin = isAdmin;
+        }
+
+        public boolean isAdmin() {
+            return isAdmin;
         }
     }
 
@@ -43,6 +49,7 @@ public class MemberAdapter extends RecyclerView.Adapter<MemberAdapter.MemberView
     public void onBindViewHolder(@NonNull MemberViewHolder holder, int position) {
         Member member = members.get(position);
         holder.textMemberName.setText(member.name);
+        holder.textMemberRole.setVisibility(member.isAdmin ? View.VISIBLE : View.GONE);
     }
 
     @Override
@@ -52,10 +59,12 @@ public class MemberAdapter extends RecyclerView.Adapter<MemberAdapter.MemberView
 
     static class MemberViewHolder extends RecyclerView.ViewHolder {
         TextView textMemberName;
+        TextView textMemberRole;
 
         public MemberViewHolder(@NonNull View itemView) {
             super(itemView);
             textMemberName = itemView.findViewById(R.id.textMemberName);
+            textMemberRole = itemView.findViewById(R.id.textMemberRole);
         }
     }
 }
