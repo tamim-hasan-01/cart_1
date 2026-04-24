@@ -7,12 +7,14 @@ import android.os.Bundle;
 import android.view.MenuItem;
 import android.view.View;
 import android.widget.EditText;
-import android.widget.PopupMenu;
 import android.widget.Toast;
 import androidx.activity.OnBackPressedCallback;
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AppCompatDelegate;
+import androidx.core.view.GravityCompat;
+import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.navigation.NavController;
 import androidx.navigation.NavGraph;
 import androidx.navigation.NavOptions;
@@ -64,16 +66,39 @@ public class MainActivity extends AppCompatActivity {
 
             binding.navView.setOnItemSelectedListener(item -> {
                 if (item.getItemId() == R.id.navigation_profile) {
-                    showProfileMenu();
+                    if (binding.drawerLayout.isDrawerOpen(GravityCompat.END)) {
+                        binding.drawerLayout.closeDrawer(GravityCompat.END);
+                    } else {
+                        setupProfileDrawer();
+                        binding.drawerLayout.openDrawer(GravityCompat.END);
+                    }
                     return false;
                 }
-                return NavigationUI.onNavDestinationSelected(item, navController);
+
+                // Force reset to the top-level fragment of the tab
+                NavOptions options = new NavOptions.Builder()
+                        .setLaunchSingleTop(true)
+                        .setPopUpTo(navController.getGraph().getStartDestinationId(), false)
+                        .setRestoreState(false) // Disable state restoration to always show the root fragment
+                        .build();
+
+                try {
+                    navController.navigate(item.getItemId(), null, options);
+                    return true;
+                } catch (IllegalArgumentException e) {
+                    return NavigationUI.onNavDestinationSelected(item, navController);
+                }
             });
 
             // Handle back button behavior
             getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
                 @Override
                 public void handleOnBackPressed() {
+                    if (binding.drawerLayout.isDrawerOpen(GravityCompat.END)) {
+                        binding.drawerLayout.closeDrawer(GravityCompat.END);
+                        return;
+                    }
+
                     if (navController == null || navController.getCurrentDestination() == null) return;
 
                     int currentId = navController.getCurrentDestination().getId();
@@ -114,39 +139,29 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    private void showProfileMenu() {
-        View dialogView = getLayoutInflater().inflate(R.layout.dialog_profile, null);
-        com.example.cart_1.databinding.DialogProfileBinding profileBinding = com.example.cart_1.databinding.DialogProfileBinding.bind(dialogView);
+    private void setupProfileDrawer() {
+        View drawerView = binding.sideNavView.findViewById(R.id.profile_drawer_content);
+        com.example.cart_1.databinding.DrawerProfileBinding profileBinding = com.example.cart_1.databinding.DrawerProfileBinding.bind(drawerView);
 
         FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
         if (user != null) {
             profileBinding.textProfileName.setText(user.getDisplayName() != null ? user.getDisplayName() : "No Name");
             profileBinding.textProfileEmail.setText(user.getEmail());
-            
-            // If name is not in FirebaseUser but in Firestore, we could fetch it, 
-            // but DisplayName is usually set during signup/rename.
         }
 
-        AlertDialog dialog = new AlertDialog.Builder(this)
-                .setView(dialogView)
-                .create();
-
         profileBinding.btnRename.setOnClickListener(v -> {
-            dialog.dismiss();
+            binding.drawerLayout.closeDrawer(GravityCompat.END);
             showRenameDialog();
         });
 
         profileBinding.btnToggleTheme.setOnClickListener(v -> {
             toggleTheme();
-            // Theme toggle recreates activity, so dialog will be gone anyway
         });
 
         profileBinding.btnLogout.setOnClickListener(v -> {
-            dialog.dismiss();
+            binding.drawerLayout.closeDrawer(GravityCompat.END);
             logoutUser();
         });
-
-        dialog.show();
     }
 
     private void toggleTheme() {

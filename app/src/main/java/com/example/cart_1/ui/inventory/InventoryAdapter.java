@@ -158,7 +158,26 @@ public class InventoryAdapter extends RecyclerView.Adapter<InventoryAdapter.View
                     }
 
                     db.collection("items").document(item.getId())
-                            .update(updates);
+                            .update(updates)
+                            .addOnSuccessListener(aVoid -> {
+                                // Add Status Change Log
+                                String logId = java.util.UUID.randomUUID().toString();
+                                com.example.cart_1.model.LogEntry statusLog = new com.example.cart_1.model.LogEntry(
+                                        logId, item.getId(), item.getName(), item.getGroupId(),
+                                        userId, userName, newStatus, "STATUS"
+                                );
+                                db.collection("logs").document(logId).set(statusLog);
+
+                                // Add Bought Log if status is Stocked
+                                if ("Stocked".equals(newStatus)) {
+                                    String boughtLogId = java.util.UUID.randomUUID().toString();
+                                    com.example.cart_1.model.LogEntry boughtLog = new com.example.cart_1.model.LogEntry(
+                                            boughtLogId, item.getId(), item.getName(), item.getGroupId(),
+                                            userId, userName, newStatus, "BOUGHT"
+                                    );
+                                    db.collection("logs").document(boughtLogId).set(boughtLog);
+                                }
+                            });
                 })
                 .show();
     }

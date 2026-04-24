@@ -120,13 +120,24 @@ public class InventoryFragment extends Fragment {
         if (user != null) {
             item.setLastUpdatedBy(user.getUid());
             item.setLastUpdatedByName(user.getDisplayName() != null ? user.getDisplayName() : user.getEmail());
-            item.setLastBoughtBy(user.getUid());
-            item.setLastBoughtByName(item.getLastUpdatedByName());
         }
 
         db.collection("items").document(id)
                 .set(item)
-                .addOnSuccessListener(aVoid -> Toast.makeText(getContext(), "Personal item added", Toast.LENGTH_SHORT).show());
+                .addOnSuccessListener(aVoid -> {
+                    Toast.makeText(getContext(), "Personal item added", Toast.LENGTH_SHORT).show();
+                    // Add initial status log
+                    if (user != null) {
+                        String logId = UUID.randomUUID().toString();
+                        com.example.cart_1.model.LogEntry log = new com.example.cart_1.model.LogEntry(
+                                logId, id, name, userId,
+                                user.getUid(),
+                                user.getDisplayName() != null ? user.getDisplayName() : user.getEmail(),
+                                "Stocked", "STATUS"
+                        );
+                        db.collection("logs").document(logId).set(log);
+                    }
+                });
     }
 
     private int getPriority(String status) {
