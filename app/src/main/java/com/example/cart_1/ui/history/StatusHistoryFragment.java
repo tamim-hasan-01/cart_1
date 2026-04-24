@@ -11,7 +11,7 @@ import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import com.example.cart_1.R;
-import com.example.cart_1.model.InventoryItem;
+import com.example.cart_1.model.LogEntry;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.Query;
 import com.google.firebase.firestore.QueryDocumentSnapshot;
@@ -44,7 +44,7 @@ public class StatusHistoryFragment extends Fragment {
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
         RecyclerView recyclerView = new RecyclerView(requireContext());
         recyclerView.setLayoutManager(new LinearLayoutManager(getContext()));
-        adapter = new HistoryAdapter(true);
+        adapter = new HistoryAdapter();
         recyclerView.setAdapter(adapter);
         return recyclerView;
     }
@@ -56,35 +56,26 @@ public class StatusHistoryFragment extends Fragment {
     }
 
     private void fetchStatusHistory() {
-        FirebaseFirestore.getInstance().collection("items")
+        FirebaseFirestore.getInstance().collection("logs")
                 .whereEqualTo("groupId", groupId)
+                .whereEqualTo("type", "STATUS")
+                .orderBy("timestamp", Query.Direction.DESCENDING)
                 .addSnapshotListener((value, error) -> {
                     if (error != null || value == null) return;
-                    List<InventoryItem> items = new ArrayList<>();
+                    List<LogEntry> logs = new ArrayList<>();
                     for (QueryDocumentSnapshot doc : value) {
-                        items.add(doc.toObject(InventoryItem.class));
+                        logs.add(doc.toObject(LogEntry.class));
                     }
-                    adapter.setItems(items);
+                    adapter.setLogs(logs);
                 });
     }
 
     private static class HistoryAdapter extends RecyclerView.Adapter<HistoryAdapter.ViewHolder> {
-        private final List<InventoryItem> items = new ArrayList<>();
-        private final boolean isStatus;
+        private final List<LogEntry> logs = new ArrayList<>();
 
-        public HistoryAdapter(boolean isStatus) {
-            this.isStatus = isStatus;
-        }
-
-        public void setItems(List<InventoryItem> newItems) {
-            items.clear();
-            for (InventoryItem item : newItems) {
-                if (isStatus) {
-                    if (item.getLastUpdatedByName() != null) items.add(item);
-                } else {
-                    if (item.getLastBoughtByName() != null) items.add(item);
-                }
-            }
+        public void setLogs(List<LogEntry> newLogs) {
+            logs.clear();
+            logs.addAll(newLogs);
             notifyDataSetChanged();
         }
 
@@ -97,18 +88,14 @@ public class StatusHistoryFragment extends Fragment {
 
         @Override
         public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
-            InventoryItem item = items.get(position);
-            holder.textItemName.setText(item.getName());
-            if (isStatus) {
-                holder.textActionInfo.setText("Last status update by: " + item.getLastUpdatedByName());
-            } else {
-                holder.textActionInfo.setText("Last bought by: " + item.getLastBoughtByName());
-            }
+            LogEntry log = logs.get(position);
+            holder.textItemName.setText(log.getItemName());
+            holder.textActionInfo.setText("Last updated by: " + log.getUserName() + " as: " + log.getStatus());
         }
 
         @Override
         public int getItemCount() {
-            return items.size();
+            return logs.size();
         }
 
         static class ViewHolder extends RecyclerView.ViewHolder {
