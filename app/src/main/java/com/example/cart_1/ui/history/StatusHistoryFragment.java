@@ -13,7 +13,6 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.cart_1.R;
 import com.example.cart_1.model.LogEntry;
 import com.google.firebase.firestore.FirebaseFirestore;
-import com.google.firebase.firestore.Query;
 import com.google.firebase.firestore.QueryDocumentSnapshot;
 import java.util.ArrayList;
 import java.util.List;
@@ -59,13 +58,24 @@ public class StatusHistoryFragment extends Fragment {
         FirebaseFirestore.getInstance().collection("logs")
                 .whereEqualTo("groupId", groupId)
                 .whereEqualTo("type", "STATUS")
-                .orderBy("timestamp", Query.Direction.DESCENDING)
                 .addSnapshotListener((value, error) -> {
-                    if (error != null || value == null) return;
+                    if (error != null) {
+                        android.util.Log.e("StatusHistory", "Error fetching logs: " + error.getMessage());
+                        return;
+                    }
+                    if (value == null) return;
+
                     List<LogEntry> logs = new ArrayList<>();
                     for (QueryDocumentSnapshot doc : value) {
                         logs.add(doc.toObject(LogEntry.class));
                     }
+                    
+                    // Sort locally by timestamp descending to avoid composite index requirement
+                    java.util.Collections.sort(logs, (l1, l2) -> {
+                        if (l1.getTimestamp() == null || l2.getTimestamp() == null) return 0;
+                        return l2.getTimestamp().compareTo(l1.getTimestamp());
+                    });
+
                     adapter.setLogs(logs);
                 });
     }
