@@ -1,6 +1,7 @@
 package com.example.cart_1.model;
 
 import com.google.firebase.Timestamp;
+import com.google.firebase.firestore.ServerTimestamp;
 
 public class LogEntry {
     private String id;
@@ -10,6 +11,7 @@ public class LogEntry {
     private String userId;
     private String userName;
     private String status;
+    @ServerTimestamp
     private Timestamp timestamp;
     private String type; // "STATUS" or "BOUGHT"
 
@@ -25,7 +27,6 @@ public class LogEntry {
         this.userId = userId;
         this.userName = userName;
         this.status = status;
-        this.timestamp = Timestamp.now();
         this.type = type;
     }
 

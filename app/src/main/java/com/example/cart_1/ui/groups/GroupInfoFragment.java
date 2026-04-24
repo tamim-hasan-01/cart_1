@@ -158,12 +158,38 @@ public class GroupInfoFragment extends Fragment {
     private void deleteGroup(Group group) {
         new AlertDialog.Builder(getContext())
                 .setTitle("Delete Group")
-                .setMessage("Are you sure you want to delete this group and all its items?")
+                .setMessage("Are you sure you want to delete this group and all its items and logs?")
                 .setPositiveButton("Delete", (d, w) -> {
-                    db.collection("groups").document(group.getId()).delete()
-                            .addOnSuccessListener(aVoid -> {
-                                Toast.makeText(getContext(), "Group deleted", Toast.LENGTH_SHORT).show();
-                                Navigation.findNavController(requireView()).popBackStack();
+                    String gId = group.getId();
+                    com.google.firebase.firestore.WriteBatch batch = db.batch();
+
+                    // Step 1: Query and add items to batch
+                    db.collection("items").whereEqualTo("groupId", gId).get()
+                            .addOnSuccessListener(itemSnapshots -> {
+                                for (DocumentSnapshot doc : itemSnapshots) {
+                                    batch.delete(doc.getReference());
+                                }
+
+                                // Step 2: Query and add logs to batch
+                                db.collection("logs").whereEqualTo("groupId", gId).get()
+                                        .addOnSuccessListener(logSnapshots -> {
+                                            for (DocumentSnapshot doc : logSnapshots) {
+                                                batch.delete(doc.getReference());
+                                            }
+
+                                            // Step 3: Delete group document
+                                            batch.delete(db.collection("groups").document(gId));
+
+                                            // Step 4: Commit everything
+                                            batch.commit().addOnSuccessListener(aVoid -> {
+                                                Toast.makeText(getContext(), "Group and all data deleted", Toast.LENGTH_SHORT).show();
+                                                if (isAdded()) {
+                                                    Navigation.findNavController(requireView()).popBackStack();
+                                                }
+                                            }).addOnFailureListener(e -> {
+                                                Toast.makeText(getContext(), "Delete failed: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                                            });
+                                        });
                             });
                 })
                 .setNegativeButton("Cancel", null)
