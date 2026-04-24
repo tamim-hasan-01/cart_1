@@ -9,6 +9,7 @@ import android.view.View;
 import android.widget.EditText;
 import android.widget.PopupMenu;
 import android.widget.Toast;
+import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AppCompatDelegate;
@@ -67,6 +68,36 @@ public class MainActivity extends AppCompatActivity {
                     return false;
                 }
                 return NavigationUI.onNavDestinationSelected(item, navController);
+            });
+
+            // Handle back button behavior
+            getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+                @Override
+                public void handleOnBackPressed() {
+                    if (navController == null || navController.getCurrentDestination() == null) return;
+
+                    int currentId = navController.getCurrentDestination().getId();
+                    int startId = navController.getGraph().getStartDestinationId();
+
+                    if (currentId == startId) {
+                        // We are at the start destination
+                        if (currentId == R.id.navigation_inventory) {
+                            // Push to background instead of finishing
+                            moveTaskToBack(true);
+                        } else {
+                            // Likely login screen or similar
+                            finish();
+                        }
+                    } else if (currentId == R.id.navigation_groups || currentId == R.id.navigation_need_to_buy) {
+                        // From main tabs, always go back to Inventory (start destination)
+                        navController.popBackStack(startId, false);
+                    } else {
+                        // For sub-pages (Info, Logs, etc.), use default pop behavior
+                        if (!navController.popBackStack()) {
+                            finish();
+                        }
+                    }
+                }
             });
 
             navController.addOnDestinationChangedListener((controller, destination, arguments) -> {
