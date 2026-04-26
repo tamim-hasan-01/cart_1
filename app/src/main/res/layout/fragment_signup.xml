@@ -22,9 +22,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="48dp"
-        android:hint="Full Name"
-        app:boxStrokeColor="@color/primary_blue"
-        app:hintTextColor="@color/primary_blue">
+        android:hint="Full Name">
 
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/nameEditText"
@@ -39,9 +37,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"
-        android:hint="Email"
-        app:boxStrokeColor="@color/primary_blue"
-        app:hintTextColor="@color/primary_blue">
+        android:hint="Email">
 
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/emailEditText"
@@ -57,8 +53,6 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"
         android:hint="Password"
-        app:boxStrokeColor="@color/primary_blue"
-        app:hintTextColor="@color/primary_blue"
         app:passwordToggleEnabled="true">
 
         <com.google.android.material.textfield.TextInputEditText
