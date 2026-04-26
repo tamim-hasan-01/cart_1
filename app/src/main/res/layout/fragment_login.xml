@@ -32,8 +32,7 @@
         android:layout_marginTop="48dp"
         android:hint="Email"
         app:boxStrokeColor="@color/primary_blue"
-        app:hintTextColor="@color/primary_blue"
-        app:boxBackgroundColor="@color/dark_gray_box">
+        app:hintTextColor="@color/primary_blue">
 
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/emailEditText"
