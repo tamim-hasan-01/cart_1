@@ -37,6 +37,7 @@ public class GroupsFragment extends Fragment implements GroupAdapter.OnGroupClic
     private GroupAdapter adapter;
     private FirebaseFirestore db;
     private FirebaseAuth mAuth;
+    private com.google.firebase.firestore.ListenerRegistration groupsListener;
     private String currentUserId;
 
     @Nullable
@@ -146,9 +147,9 @@ public class GroupsFragment extends Fragment implements GroupAdapter.OnGroupClic
 
     private void listenToGroups() {
         if (currentUserId == null) return;
-        db.collection("groups").whereArrayContains("memberIds", currentUserId)
+        groupsListener = db.collection("groups").whereArrayContains("memberIds", currentUserId)
                 .addSnapshotListener((value, error) -> {
-                    if (error != null || value == null) return;
+                    if (error != null || value == null || binding == null) return;
                     List<Group> groups = new ArrayList<>();
                     for (QueryDocumentSnapshot doc : value) {
                         groups.add(doc.toObject(Group.class));
@@ -228,6 +229,9 @@ public class GroupsFragment extends Fragment implements GroupAdapter.OnGroupClic
     @Override
     public void onDestroyView() {
         super.onDestroyView();
+        if (groupsListener != null) {
+            groupsListener.remove();
+        }
         binding = null;
     }
 }

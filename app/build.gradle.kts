@@ -26,12 +26,24 @@ android {
             )
         }
     }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
+
     buildFeatures {
         viewBinding = true
+    }
+}
+
+androidComponents {
+    onVariants { variant ->
+        variant.outputs.forEach { output ->
+            val name = "cartSync"
+            val version = output.versionName.get()
+            output.outputFileName.set("${name}_v${version}.apk")
+        }
     }
 }
 
@@ -40,7 +52,7 @@ dependencies {
     implementation(libs.material)
     implementation(libs.activity)
     implementation(libs.constraintlayout)
-    
+
     // Navigation
     implementation(libs.navigation.fragment)
     implementation(libs.navigation.ui)

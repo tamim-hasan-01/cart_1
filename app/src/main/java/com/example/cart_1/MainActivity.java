@@ -136,11 +136,18 @@ public class MainActivity extends AppCompatActivity {
                     binding.navViewSeparator.setVisibility(View.VISIBLE);
                 }
             });
+
+            // Re-setup drawer if it was open during recreation (e.g., theme change)
+            if (binding.drawerLayout.isDrawerOpen(GravityCompat.END)) {
+                setupProfileDrawer();
+            }
         }
     }
 
     private void setupProfileDrawer() {
         View drawerView = binding.sideNavView.findViewById(R.id.profile_drawer_content);
+        if (drawerView == null) return;
+        
         com.example.cart_1.databinding.DrawerProfileBinding profileBinding = com.example.cart_1.databinding.DrawerProfileBinding.bind(drawerView);
 
         FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
@@ -165,6 +172,11 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void toggleTheme() {
+        // Close drawer first to ensure a clean state before activity recreation
+        if (binding.drawerLayout.isDrawerOpen(GravityCompat.END)) {
+            binding.drawerLayout.closeDrawer(GravityCompat.END);
+        }
+
         SharedPreferences prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
         boolean isDarkMode = prefs.getBoolean(KEY_IS_DARK_MODE, true);
         boolean newDarkMode = !isDarkMode;
@@ -173,13 +185,16 @@ public class MainActivity extends AppCompatActivity {
         editor.putBoolean(KEY_IS_DARK_MODE, newDarkMode);
         editor.apply();
 
-        if (newDarkMode) {
-            AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES);
-            Toast.makeText(this, "Dark Mode enabled", Toast.LENGTH_SHORT).show();
-        } else {
-            AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO);
-            Toast.makeText(this, "Light Mode enabled", Toast.LENGTH_SHORT).show();
-        }
+        // Delay slightly to let the drawer close animation start or complete
+        binding.drawerLayout.postDelayed(() -> {
+            if (isFinishing() || isDestroyed()) return;
+
+            if (newDarkMode) {
+                AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES);
+            } else {
+                AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO);
+            }
+        }, 200);
     }
 
     private void logoutUser() {

@@ -24,6 +24,7 @@ public class NeedToBuyFragment extends Fragment {
     private FragmentNeedToBuyBinding binding;
     private CartGroupAdapter adapter;
     private FirebaseFirestore db;
+    private com.google.firebase.firestore.ListenerRegistration itemsListener;
     private String currentUserId;
 
     @Nullable
@@ -50,10 +51,10 @@ public class NeedToBuyFragment extends Fragment {
         if (currentUserId == null) return;
 
         // Listen for all items with status "Out"
-        db.collection("items")
+        itemsListener = db.collection("items")
                 .whereEqualTo("status", "Out")
                 .addSnapshotListener((itemsSnapshot, error) -> {
-                    if (error != null || itemsSnapshot == null) return;
+                    if (error != null || itemsSnapshot == null || binding == null) return;
 
                     List<InventoryItem> allOutItems = new ArrayList<>();
                     for (QueryDocumentSnapshot doc : itemsSnapshot) {
@@ -65,6 +66,8 @@ public class NeedToBuyFragment extends Fragment {
                             .whereArrayContains("memberIds", currentUserId)
                             .get()
                             .addOnSuccessListener(groupsSnapshot -> {
+                                if (binding == null) return;
+                                
                                 Map<String, String> groupIdToName = new HashMap<>();
                                 groupIdToName.put(currentUserId, "Personal"); // Map personal items
 
@@ -91,6 +94,9 @@ public class NeedToBuyFragment extends Fragment {
     @Override
     public void onDestroyView() {
         super.onDestroyView();
+        if (itemsListener != null) {
+            itemsListener.remove();
+        }
         binding = null;
     }
 }

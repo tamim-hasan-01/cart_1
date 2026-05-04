@@ -26,61 +26,74 @@
                 android:textStyle="bold" />
         </RelativeLayout>
 
-        <HorizontalScrollView
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:scrollbars="none">
+            android:orientation="horizontal">
 
-            <LinearLayout
-                android:layout_width="wrap_content"
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/buttonGroupItems"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal">
+                android:layout_weight="1"
+                android:padding="8dp"
+                android:text="Items"
+                android:textSize="12sp"
+                app:icon="@android:drawable/ic_menu_agenda"
+                app:iconGravity="textStart"
+                app:iconPadding="4dp"
+                app:iconSize="18dp"
+                app:strokeColor="#808080"
+                app:strokeWidth="1dp" />
 
-                <Button
-                    android:id="@+id/buttonGroupItems"
-                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Items"
-                    app:icon="@android:drawable/ic_menu_agenda"
-                    app:strokeColor="#808080"
-                    app:strokeWidth="1dp" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/buttonGroupLogs"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:layout_weight="1"
+                android:padding="8dp"
+                android:text="Logs"
+                android:textSize="12sp"
+                app:icon="@android:drawable/ic_menu_recent_history"
+                app:iconGravity="textStart"
+                app:iconPadding="4dp"
+                app:iconSize="18dp"
+                app:strokeColor="#808080"
+                app:strokeWidth="1dp" />
 
-                <Button
-                    android:id="@+id/buttonAddItemToGroup"
-                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
-                    android:text="Add"
-                    app:icon="@android:drawable/ic_input_add"
-                    app:strokeColor="#808080"
-                    app:strokeWidth="1dp" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/buttonGroupInfo"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:layout_weight="1"
+                android:padding="8dp"
+                android:text="Info"
+                android:textSize="12sp"
+                app:icon="@android:drawable/ic_dialog_info"
+                app:iconGravity="textStart"
+                app:iconPadding="4dp"
+                app:iconSize="18dp"
+                app:strokeColor="#808080"
+                app:strokeWidth="1dp" />
+        </LinearLayout>
 
-                <Button
-                    android:id="@+id/buttonGroupLogs"
-                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
-                    android:text="Logs"
-                    app:icon="@android:drawable/ic_menu_recent_history"
-                    app:strokeColor="#808080"
-                    app:strokeWidth="1dp" />
-
-                <Button
-                    android:id="@+id/buttonGroupInfo"
-                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
-                    android:text="Info"
-                    app:icon="@android:drawable/ic_dialog_info"
-                    app:strokeColor="#808080"
-                    app:strokeWidth="1dp" />
-            </LinearLayout>
-        </HorizontalScrollView>
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/buttonAddItemToGroup"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Add Item"
+            app:icon="@android:drawable/ic_input_add"
+            app:iconGravity="textStart"
+            app:strokeColor="#808080"
+            app:strokeWidth="1dp" />
 
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

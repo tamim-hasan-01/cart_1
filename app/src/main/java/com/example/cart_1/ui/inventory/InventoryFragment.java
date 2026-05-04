@@ -26,7 +26,9 @@ public class InventoryFragment extends Fragment {
     private FragmentInventoryBinding binding;
     private InventoryAdapter adapter;
     private FirebaseFirestore db;
-    private final String currentGroupId = "home_1"; // Placeholder until Auth is implemented
+    private com.google.firebase.firestore.ListenerRegistration itemsListener;
+    private final List<InventoryItem> allItems = new ArrayList<>();
+    private final java.util.Map<String, String> groupIdToName = new java.util.HashMap<>();
 
     @Nullable
     @Override
@@ -46,7 +48,38 @@ public class InventoryFragment extends Fragment {
 
         binding.fabAddItem.setOnClickListener(v -> showAddItemDialog());
 
+        binding.searchView.setOnQueryTextListener(new androidx.appcompat.widget.SearchView.OnQueryTextListener() {
+            @Override
+            public boolean onQueryTextSubmit(String query) {
+                filter(query);
+                return true;
+            }
+
+            @Override
+            public boolean onQueryTextChange(String newText) {
+                filter(newText);
+                return true;
+            }
+        });
+
         listenToInventoryUpdates();
+    }
+
+    private void filter(String query) {
+        List<InventoryItem> filteredList = new ArrayList<>();
+        String lowerCaseQuery = query.toLowerCase().trim();
+
+        for (InventoryItem item : allItems) {
+            String itemName = item.getName().toLowerCase();
+            String groupName = groupIdToName.get(item.getGroupId());
+            if (groupName == null) groupName = "";
+            groupName = groupName.toLowerCase();
+
+            if (itemName.contains(lowerCaseQuery) || groupName.contains(lowerCaseQuery)) {
+                filteredList.add(item);
+            }
+        }
+        adapter.setItems(filteredList);
     }
 
     private void showAddItemDialog() {
@@ -75,16 +108,18 @@ public class InventoryFragment extends Fragment {
         if (userId == null) return;
 
         // Listen to personal items and group items
-        db.collection("items")
+        itemsListener = db.collection("items")
                 .addSnapshotListener((value, error) -> {
-                    if (error != null || value == null) return;
+                    if (error != null || value == null || binding == null) return;
                     
                     // First, we need to know which groups the user is in
                     db.collection("groups")
                             .whereArrayContains("memberIds", userId)
                             .get()
                             .addOnSuccessListener(groupSnapshots -> {
-                                java.util.Map<String, String> groupIdToName = new java.util.HashMap<>();
+                                if (binding == null) return;
+                                
+                                groupIdToName.clear();
                                 groupIdToName.put(userId, "Personal");
 
                                 List<String> userGroupIds = new ArrayList<>();
@@ -96,16 +131,21 @@ public class InventoryFragment extends Fragment {
 
                                 adapter.setGroupNames(groupIdToName);
 
-                                List<InventoryItem> items = new ArrayList<>();
+                                allItems.clear();
                                 for (QueryDocumentSnapshot doc : value) {
                                     InventoryItem item = doc.toObject(InventoryItem.class);
                                     if (userGroupIds.contains(item.getGroupId())) {
-                                        items.add(item);
+                                        allItems.add(item);
                                     }
                                 }
                                 
-                                Collections.sort(items, (item1, item2) -> getPriority(item1.getStatus()) - getPriority(item2.getStatus()));
-                                adapter.setItems(items);
+                                Collections.sort(allItems, (item1, item2) -> getPriority(item1.getStatus()) - getPriority(item2.getStatus()));
+                                
+                                // Apply current filter
+                                if (binding != null) {
+                                    String currentQuery = binding.searchView.getQuery().toString();
+                                    filter(currentQuery);
+                                }
                             });
                 });
     }
@@ -152,6 +192,9 @@ public class InventoryFragment extends Fragment {
     @Override
     public void onDestroyView() {
         super.onDestroyView();
+        if (itemsListener != null) {
+            itemsListener.remove();
+        }
         binding = null;
     }
 }
