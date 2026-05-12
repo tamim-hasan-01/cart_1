@@ -25,6 +25,7 @@ public class NeedToBuyFragment extends Fragment {
     private CartGroupAdapter adapter;
     private FirebaseFirestore db;
     private com.google.firebase.firestore.ListenerRegistration itemsListener;
+    private com.google.firebase.firestore.ListenerRegistration groupsListener;
     private String currentUserId;
 
     @Nullable
@@ -50,36 +51,43 @@ public class NeedToBuyFragment extends Fragment {
     private void listenToNeedToBuyUpdates() {
         if (currentUserId == null) return;
 
-        // Listen for all items with status "Out"
-        itemsListener = db.collection("items")
-                .whereEqualTo("status", "Out")
-                .addSnapshotListener((itemsSnapshot, error) -> {
-                    if (error != null || itemsSnapshot == null || binding == null) return;
+        // First, listen to which groups the user is in
+        groupsListener = db.collection("groups")
+                .whereArrayContains("memberIds", currentUserId)
+                .addSnapshotListener((groupsSnapshot, groupError) -> {
+                    if (groupError != null || groupsSnapshot == null || binding == null) return;
 
-                    List<InventoryItem> allOutItems = new ArrayList<>();
-                    for (QueryDocumentSnapshot doc : itemsSnapshot) {
-                        allOutItems.add(doc.toObject(InventoryItem.class));
+                    Map<String, String> groupIdToName = new HashMap<>();
+                    groupIdToName.put(currentUserId, "Personal"); // Map personal items
+                    List<String> userGroupIds = new ArrayList<>();
+                    userGroupIds.add(currentUserId);
+
+                    for (QueryDocumentSnapshot doc : groupsSnapshot) {
+                        Group group = doc.toObject(Group.class);
+                        groupIdToName.put(group.getId(), group.getName());
+                        userGroupIds.add(group.getId());
                     }
 
-                    // Fetch groups to filter items and get group names
-                    db.collection("groups")
-                            .whereArrayContains("memberIds", currentUserId)
-                            .get()
-                            .addOnSuccessListener(groupsSnapshot -> {
-                                if (binding == null) return;
-                                
-                                Map<String, String> groupIdToName = new HashMap<>();
-                                groupIdToName.put(currentUserId, "Personal"); // Map personal items
+                    // Now, setup or update the items listener to only watch these groups with status "Out"
+                    if (itemsListener != null) {
+                        itemsListener.remove();
+                    }
 
-                                for (QueryDocumentSnapshot doc : groupsSnapshot) {
-                                    Group group = doc.toObject(Group.class);
-                                    groupIdToName.put(group.getId(), group.getName());
+                    itemsListener = db.collection("items")
+                            .whereEqualTo("status", "Out")
+                            .whereIn("groupId", userGroupIds)
+                            .addSnapshotListener((itemsSnapshot, error) -> {
+                                if (error != null) {
+                                    android.util.Log.e("NeedToBuyFragment", "Error listening to items: " + error.getMessage());
+                                    return;
                                 }
+                                if (itemsSnapshot == null || binding == null) return;
 
                                 Map<String, List<InventoryItem>> groupedItems = new HashMap<>();
-                                for (InventoryItem item : allOutItems) {
-                                    if (groupIdToName.containsKey(item.getGroupId())) {
-                                        String groupName = groupIdToName.get(item.getGroupId());
+                                for (QueryDocumentSnapshot doc : itemsSnapshot) {
+                                    InventoryItem item = doc.toObject(InventoryItem.class);
+                                    String groupName = groupIdToName.get(item.getGroupId());
+                                    if (groupName != null) {
                                         if (!groupedItems.containsKey(groupName)) {
                                             groupedItems.put(groupName, new ArrayList<>());
                                         }
@@ -96,6 +104,9 @@ public class NeedToBuyFragment extends Fragment {
         super.onDestroyView();
         if (itemsListener != null) {
             itemsListener.remove();
+        }
+        if (groupsListener != null) {
+            groupsListener.remove();
         }
         binding = null;
     }

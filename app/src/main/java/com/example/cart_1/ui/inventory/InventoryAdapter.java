@@ -7,6 +7,7 @@ import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.PopupMenu;
 import android.widget.TextView;
+import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
@@ -128,7 +129,10 @@ public class InventoryAdapter extends RecyclerView.Adapter<InventoryAdapter.View
                     db.collection("items").document(item.getId())
                             .delete()
                             .addOnSuccessListener(aVoid -> {
-                                // List will update automatically via Firestore listener in Fragment
+                                Toast.makeText(context, "Item deleted", Toast.LENGTH_SHORT).show();
+                            })
+                            .addOnFailureListener(e -> {
+                                Toast.makeText(context, "Delete failed: " + e.getMessage(), Toast.LENGTH_SHORT).show();
                             });
                 })
                 .setNegativeButton("Cancel", null)
@@ -160,6 +164,9 @@ public class InventoryAdapter extends RecyclerView.Adapter<InventoryAdapter.View
                     db.collection("items").document(item.getId())
                             .update(updates)
                             .addOnSuccessListener(aVoid -> {
+                                if (view.getContext() != null) {
+                                    Toast.makeText(view.getContext(), "Status updated", Toast.LENGTH_SHORT).show();
+                                }
                                 // Add Status Change Log
                                 String logId = java.util.UUID.randomUUID().toString();
                                 com.example.cart_1.model.LogEntry statusLog = new com.example.cart_1.model.LogEntry(

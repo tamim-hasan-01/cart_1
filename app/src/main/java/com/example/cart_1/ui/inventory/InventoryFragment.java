@@ -27,6 +27,7 @@ public class InventoryFragment extends Fragment {
     private InventoryAdapter adapter;
     private FirebaseFirestore db;
     private com.google.firebase.firestore.ListenerRegistration itemsListener;
+    private com.google.firebase.firestore.ListenerRegistration groupsListener;
     private final List<InventoryItem> allItems = new ArrayList<>();
     private final java.util.Map<String, String> groupIdToName = new java.util.HashMap<>();
 
@@ -107,40 +108,48 @@ public class InventoryFragment extends Fragment {
         String userId = getCurrentUserId();
         if (userId == null) return;
 
-        // Listen to personal items and group items
-        itemsListener = db.collection("items")
-                .addSnapshotListener((value, error) -> {
-                    if (error != null || value == null || binding == null) return;
-                    
-                    // First, we need to know which groups the user is in
-                    db.collection("groups")
-                            .whereArrayContains("memberIds", userId)
-                            .get()
-                            .addOnSuccessListener(groupSnapshots -> {
-                                if (binding == null) return;
-                                
-                                groupIdToName.clear();
-                                groupIdToName.put(userId, "Personal");
+        // First, listen to which groups the user is in
+        groupsListener = db.collection("groups")
+                .whereArrayContains("memberIds", userId)
+                .addSnapshotListener((groupSnapshots, groupError) -> {
+                    if (groupError != null || groupSnapshots == null || binding == null) return;
 
-                                List<String> userGroupIds = new ArrayList<>();
-                                userGroupIds.add(userId); 
-                                for (com.google.firebase.firestore.DocumentSnapshot doc : groupSnapshots) {
-                                    userGroupIds.add(doc.getId());
-                                    groupIdToName.put(doc.getId(), doc.getString("name"));
+                    groupIdToName.clear();
+                    groupIdToName.put(userId, "Personal");
+
+                    List<String> userGroupIds = new ArrayList<>();
+                    userGroupIds.add(userId);
+                    for (com.google.firebase.firestore.DocumentSnapshot doc : groupSnapshots) {
+                        userGroupIds.add(doc.getId());
+                        groupIdToName.put(doc.getId(), doc.getString("name"));
+                    }
+
+                    adapter.setGroupNames(groupIdToName);
+
+                    // Now, setup or update the items listener to only watch these groups
+                    if (itemsListener != null) {
+                        itemsListener.remove();
+                    }
+
+                    itemsListener = db.collection("items")
+                            .whereIn("groupId", userGroupIds)
+                            .addSnapshotListener((value, error) -> {
+                                if (error != null) {
+                                    android.util.Log.e("InventoryFragment", "Error listening to items: " + error.getMessage());
+                                    if (getContext() != null) {
+                                        Toast.makeText(getContext(), "Sync Error: " + error.getMessage(), Toast.LENGTH_SHORT).show();
+                                    }
+                                    return;
                                 }
-
-                                adapter.setGroupNames(groupIdToName);
+                                if (value == null || binding == null) return;
 
                                 allItems.clear();
                                 for (QueryDocumentSnapshot doc : value) {
-                                    InventoryItem item = doc.toObject(InventoryItem.class);
-                                    if (userGroupIds.contains(item.getGroupId())) {
-                                        allItems.add(item);
-                                    }
+                                    allItems.add(doc.toObject(InventoryItem.class));
                                 }
-                                
+
                                 Collections.sort(allItems, (item1, item2) -> getPriority(item1.getStatus()) - getPriority(item2.getStatus()));
-                                
+
                                 // Apply current filter
                                 if (binding != null) {
                                     String currentQuery = binding.searchView.getQuery().toString();
@@ -194,6 +203,9 @@ public class InventoryFragment extends Fragment {
         super.onDestroyView();
         if (itemsListener != null) {
             itemsListener.remove();
+        }
+        if (groupsListener != null) {
+            groupsListener.remove();
         }
         binding = null;
     }

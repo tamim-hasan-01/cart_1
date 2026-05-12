@@ -144,7 +144,14 @@ public class GroupItemsFragment extends Fragment {
         itemsListener = FirebaseFirestore.getInstance().collection("items")
                 .whereEqualTo("groupId", groupId)
                 .addSnapshotListener((value, error) -> {
-                    if (error != null || value == null || binding == null) return;
+                    if (error != null) {
+                        android.util.Log.e("GroupItemsFragment", "Error listening to items: " + error.getMessage());
+                        if (getContext() != null) {
+                            Toast.makeText(getContext(), "Sync Error: " + error.getMessage(), Toast.LENGTH_SHORT).show();
+                        }
+                        return;
+                    }
+                    if (value == null || binding == null) return;
                     allItems.clear();
                     for (QueryDocumentSnapshot doc : value) {
                         allItems.add(doc.toObject(InventoryItem.class));
